@@ -6,6 +6,7 @@ import {
   cloneState,
   decodeCard,
   getValidMoves,
+  isGoalState,
   moveCardToFoundation,
   parseBoard,
   type Move,
@@ -69,7 +70,9 @@ const CARD_MOVE_SOUND_INTERVAL_MS = 55;
 const SELECTED_STRATEGY_STORAGE_KEY = "ff-solitaire:selected-strategy";
 const GAME_MODE_STORAGE_KEY = "ff-solitaire:game-mode";
 const SOUND_ENABLED_STORAGE_KEY = "ff-solitaire:sound-enabled";
+const WIN_COUNT_STORAGE_KEY = "ff-solitaire:win-count";
 const STACK_STAGGER_CAP_MS = 45;
+const WIN_COUNT_RECT: Rect = { x: 1120, y: 304, width: 260, height: 72 };
 
 const SUITS = [
   { name: "Cups", code: "C", symbol: "◆", color: "#a83e2f" },
@@ -130,6 +133,8 @@ class ThreeSolitaireRuntime implements ThreeSolitaireApp {
   private selectedStrategy = getInitialStrategy(this.strategies, this.showStrategySelector);
   private gameMode = getInitialGameMode();
   private soundEnabled = getInitialSoundEnabled();
+  private winCount = getInitialWinCount();
+  private currentDealWon = false;
   private strategyMenuOpen = false;
   private drag: DragState | null = null;
   private flyingCard: FlyingCard | null = null;
@@ -302,6 +307,7 @@ class ThreeSolitaireRuntime implements ThreeSolitaireApp {
     this.flyingStack = null;
     this.strategyMenuOpen = false;
     this.isResolving = false;
+    this.currentDealWon = false;
     this.draw();
   }
 
@@ -387,6 +393,14 @@ class ThreeSolitaireRuntime implements ThreeSolitaireApp {
         this.draw();
       }
     }
+    this.recordWinIfComplete();
+  }
+
+  private recordWinIfComplete(): void {
+    if (this.currentDealWon || !isGoalState(this.state)) return;
+    this.currentDealWon = true;
+    this.winCount += 1;
+    writeLocalStorage(WIN_COUNT_STORAGE_KEY, String(this.winCount));
   }
 
   private async animateAutoMove(current: State, move: AutoMove, fallbackSource: SourceLocation): Promise<void> {
@@ -555,6 +569,8 @@ class ThreeSolitaireRuntime implements ThreeSolitaireApp {
       );
       this.addPlane(this.boardGroup, texture, surface, controlZ(surface.action), "control");
     }
+    const winTexture = this.getTexture(`win-count:${this.winCount}`, () => createWinCountTexture(this.winCount));
+    this.addPlane(this.boardGroup, winTexture, WIN_COUNT_RECT, 80, "win-count");
   }
 
   private addCard(card: string, rect: VisualRect, z: number, floating = false, group = this.boardGroup): void {
@@ -768,6 +784,16 @@ function createControlTexture(surface: ControlSurface, selected: boolean, disabl
   const baseline = surface.action.type === "strategy-select" ? Math.round(surface.height / 2 + 9) : 53;
   const maxSize = surface.action.type === "strategy-select" ? 20 : 28;
   drawFitText(ctx, actionLabel(surface.action), 18, baseline, surface.width - 36, maxSize, textColor, 800);
+  return canvas;
+}
+
+function createWinCountTexture(winCount: number): HTMLCanvasElement {
+  const canvas = createCanvas(WIN_COUNT_RECT.width, WIN_COUNT_RECT.height);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+  drawRoundedRect(ctx, 1, 1, canvas.width - 2, canvas.height - 2, 6, "#2d1712", "#c18443", 4);
+  drawControlCaption(ctx, "Wins", 18, 23, false);
+  drawFitText(ctx, String(winCount), 18, 55, canvas.width - 36, 32, "#fff0c3", 800);
   return canvas;
 }
 
@@ -1209,6 +1235,13 @@ function getInitialGameMode(): GameMode {
 
 function getInitialSoundEnabled(): boolean {
   return readLocalStorage(SOUND_ENABLED_STORAGE_KEY) !== "false";
+}
+
+function getInitialWinCount(): number {
+  const storedCount = readLocalStorage(WIN_COUNT_STORAGE_KEY);
+  if (storedCount === null) return 0;
+  const winCount = Number(storedCount);
+  return Number.isSafeInteger(winCount) && winCount >= 0 ? winCount : 0;
 }
 
 function getAudioContext(ref: { current: AudioContext | null }): AudioContext | null {
