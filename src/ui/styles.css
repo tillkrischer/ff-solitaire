@@ -1,3 +1,416 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+:root {
+  --felt: #17282e;
+  --felt-light: #21393f;
+  --felt-deep: #0f1b21;
+  --cream: #fdf0dc;
+  --gold: #ffc65c;
+  --ui: clamp(16px, 1.25vw, 24px);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  background: var(--felt-deep);
+  color: var(--cream);
+  font-family: "Grenze", Georgia, serif;
+  font-weight: 600;
+  font-variant-numeric: lining-nums;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- table ---------- */
+
+#table {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.18'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E"),
+    radial-gradient(120% 95% at 50% 38%, var(--felt-light), var(--felt) 48%, var(--felt-deep));
+}
+
+#table.over-card {
+  cursor: grab;
+}
+
+#table.holding {
+  cursor: grabbing;
+}
+
+.strip,
+.slot,
+.mark,
+.card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--cw);
+  height: var(--ch);
+  border-radius: calc(var(--cw) * 0.075);
+  pointer-events: none;
+}
+
+/* The unfinished landscape, waiting for its cards. */
+.strip {
+  background: var(--panorama) 0 0 / 100% 100%;
+  opacity: 0.17;
+}
+
+.slot {
+  background: rgb(0 0 0 / 0.17);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.35);
+}
+
+.mark {
+  z-index: 800;
+  opacity: 0;
+  transition: opacity 0.14s;
+}
+
+.mark::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--cw) * -0.035);
+  border: max(2px, calc(var(--cw) * 0.024)) solid var(--gold);
+  border-radius: calc(var(--cw) * 0.1);
+  box-shadow:
+    0 0 0 1.5px rgb(15 27 33 / 0.7),
+    inset 0 0 0 1.5px rgb(15 27 33 / 0.7);
+  transition:
+    background-color 0.12s,
+    scale 0.22s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+.mark.on {
+  opacity: 0.72;
+}
+
+.mark.aim {
+  opacity: 1;
+}
+
+.mark.aim::before {
+  scale: 1.035;
+  background: rgb(255 198 92 / 0.2);
+}
+
+/* ---------- cards ---------- */
+
+.card {
+  will-change: transform;
+}
+
+.card.buried {
+  visibility: hidden;
+}
+
+.shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 calc(var(--cw) * 0.09) rgb(4 10 16 / 0.75);
+  background: rgb(4 10 16 / 0.5);
+  opacity: 0.4;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  /* A light top edge and a dark bottom edge give the paper some thickness. */
+  box-shadow:
+    inset 0 calc(var(--cw) * 0.012) 0 rgb(255 255 255 / 0.5),
+    inset 0 0 0 1px rgb(20 12 40 / 0.16);
+}
+
+.major .face {
+  background: var(--panorama) calc(var(--slice) * var(--cw)) 0 / calc(var(--cw) * 6.754) 100%;
+  box-shadow:
+    inset 0 calc(var(--cw) * 0.012) 0 rgb(255 255 255 / 0.28),
+    inset 0 0 0 1px rgb(255 240 220 / 0.2);
+}
+
+.face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--felt-deep);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+/* A card in the park blocks the minor foundations behind it. */
+.parked .card.home .face::after {
+  opacity: 0.58;
+}
+
+.face svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.emblem {
+  transition: opacity 0.35s;
+}
+
+.covered .emblem {
+  opacity: 0;
+}
+
+.tiny,
+.is-tiny .full {
+  display: none;
+}
+
+.is-tiny .tiny {
+  display: inline;
+}
+
+.is-tiny .emblem {
+  transform: translate(50px, 104px) scale(0.92);
+}
+
+.sparks {
+  position: absolute;
+  inset: 0;
+  z-index: 100000;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ---------- controls ---------- */
+
+#bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px max(14px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+
+#bar > * {
+  pointer-events: auto;
+}
+
+#bar .space {
+  flex: 1;
+  pointer-events: none;
+}
+
+button,
+fieldset {
+  height: calc(var(--ui) * 2);
+  margin: 0;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(253 240 220 / 0.09);
+  color: var(--cream);
+  font: inherit;
+  font-size: var(--ui);
+  line-height: 1;
+}
+
+button {
+  padding: 0 0.8em 0.1em;
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    opacity 0.2s,
+    transform 0.12s;
+}
+
+button:hover {
+  background: rgb(253 240 220 / 0.17);
+}
+
+button:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+button:disabled {
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+button:focus-visible,
+label:has(:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+#bar svg {
+  display: block;
+  width: calc(var(--ui) * 1.2);
+  height: calc(var(--ui) * 1.2);
+}
+
+#wins {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  color: var(--gold);
+  font-size: calc(var(--ui) * 1.1);
+}
+
+#wins svg {
+  width: 1em;
+  fill: currentColor;
+}
+
+#wins.bump {
+  animation: bump 0.6s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+@keyframes bump {
+  30% {
+    transform: scale(1.7);
+  }
+}
+
+fieldset {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-width: 0;
+  padding: 3px;
+}
+
+/* The thumb slides between the two options. */
+fieldset::before {
+  content: "";
+  position: absolute;
+  inset: 3px 50% 3px 3px;
+  border-radius: 6px;
+  background: var(--cream);
+  transition: translate 0.28s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+fieldset:has([value="stack"]:checked)::before {
+  translate: 100% 0;
+}
+
+label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0 0.7em 0.1em;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+label input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+label span {
+  opacity: 0.75;
+  transition: color 0.15s;
+}
+
+label input:checked + span {
+  color: var(--felt-deep);
+  opacity: 1;
+}
+
+#sound {
+  width: calc(var(--ui) * 2.2);
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+#sound .body {
+  fill: currentColor;
+}
+
+#sound .on,
+#sound .off {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+#sound[aria-pressed="true"] .off,
+#sound[aria-pressed="false"] .on {
+  display: none;
+}
+
+#again {
+  position: fixed;
+  z-index: 2;
+  top: calc((100% - var(--ui) * 2 - 16px) / 2);
+  left: 50%;
+  height: auto;
+  padding: 12px 20px 15px;
+  translate: -50% -50%;
+  background: var(--gold);
+  color: #2a1704;
+  font-size: 24px;
+  animation: appear 0.5s 1.4s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+
+#again:hover {
+  background: #ffd483;
+}
+
+#again[hidden] {
+  display: none;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@media (max-width: 480px) {
+  #bar {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+
+  button {
+    padding-inline: 10px;
+  }
+
+  label {
+    padding-inline: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
