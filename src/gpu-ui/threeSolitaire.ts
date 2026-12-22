@@ -162,6 +162,7 @@ class ThreeSolitaireRuntime implements ThreeSolitaireApp {
     this.resizeObserver.observe(this.mount);
     window.addEventListener("resize", this.resize);
     window.addEventListener("keydown", this.handleKeyDown);
+    window.addEventListener("storage", this.handleStorage);
     this.renderer.domElement.addEventListener("pointerdown", this.handlePointerDown);
     this.renderer.domElement.addEventListener("pointermove", this.handlePointerMove);
     this.renderer.domElement.addEventListener("pointerup", this.handlePointerUp);
@@ -176,6 +177,7 @@ class ThreeSolitaireRuntime implements ThreeSolitaireApp {
     this.resizeObserver.disconnect();
     window.removeEventListener("resize", this.resize);
     window.removeEventListener("keydown", this.handleKeyDown);
+    window.removeEventListener("storage", this.handleStorage);
     this.renderer.domElement.removeEventListener("pointerdown", this.handlePointerDown);
     this.renderer.domElement.removeEventListener("pointermove", this.handlePointerMove);
     this.renderer.domElement.removeEventListener("pointerup", this.handlePointerUp);
@@ -198,6 +200,12 @@ class ThreeSolitaireRuntime implements ThreeSolitaireApp {
     this.renderer.domElement.style.width = `${width}px`;
     this.renderer.domElement.style.height = `${height}px`;
     this.render();
+  };
+
+  private readonly handleStorage = (event: StorageEvent): void => {
+    if (event.key !== WIN_COUNT_STORAGE_KEY) return;
+    this.winCount = getInitialWinCount();
+    this.draw();
   };
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
@@ -399,7 +407,8 @@ class ThreeSolitaireRuntime implements ThreeSolitaireApp {
   private recordWinIfComplete(): void {
     if (this.currentDealWon || !isGoalState(this.state)) return;
     this.currentDealWon = true;
-    this.winCount += 1;
+    // Re-read first: the count is shared with the other UI, which may be open in another tab.
+    this.winCount = getInitialWinCount() + 1;
     writeLocalStorage(WIN_COUNT_STORAGE_KEY, String(this.winCount));
   }
 

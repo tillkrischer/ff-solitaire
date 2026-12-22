@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { GpuThreeApp } from "./gpu-ui/GpuThreeApp.tsx";
-import "./ui/styles.css";
+import { GpuThreeApp } from "./GpuThreeApp.tsx";
+import "./styles.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

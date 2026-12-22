@@ -22,6 +22,7 @@
     "vite": "^8.1.3"
   },
   "dependencies": {
+    "@fontsource/grenze": "^5.3.1",
     "@types/three": "^0.185.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
